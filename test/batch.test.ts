@@ -83,3 +83,16 @@ test('large supported-size documents retain findings without argument-spread ove
  assert.equal(report.findings.length,commands);assert.equal(report.findings.at(-1)!.line,commands+1);
  assert.ok(report.documents.every(d=>d.status==='partial'));
 });
+test('input errors name the actual problem: missing, directory, outside or symlink',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'rr-input-kinds-'));
+ try{
+  await writeFile(join(dir,'README.md'),'# Ok\n');await mkdir(join(dir,'docs.md'));
+  if(process.platform!=='win32')await symlink(join(dir,'README.md'),join(dir,'alias.md'));
+  const w=await diskWorkspace(dir);
+  await assert.rejects(analyze(w,'MISSING.md'),/README not found in this repository snapshot: MISSING\.md/);
+  await assert.rejects(analyze(w,'docs.md'),/directory, not a file: docs\.md/);
+  await assert.rejects(analyze(w,'../outside.md'),/must stay inside the repository/);
+  if(process.platform!=='win32')await assert.rejects(analyze(w,'alias.md'),/symlinks are not followed/);
+  const r=await analyzeMany(w,['MISSING.md','README.md']);assert.equal(r.summary.inputErrors,1);assert.match(r.documents[0]!.inputError!,/not found/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

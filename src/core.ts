@@ -56,7 +56,12 @@ function words(line: string): string[] | null {
 export async function analyze(workspace: Workspace, readme = 'README.md'): Promise<Report> {
   if (!/\.(?:md|markdown)$/i.test(readme)) throw new Error('Choose a Markdown file (.md or .markdown).');
   const file = resolvePath('.', readme);
-  if (!file || await workspace.inspect(file) !== 'file') throw new Error('README must be a regular file inside the repository (symlinks are not followed).');
+  if (!file) throw new Error('README path must stay inside the repository.');
+  const kind = await workspace.inspect(file);
+  // Name the actual problem: a missing README is the common case and is not a symlink issue.
+  if (kind === 'missing') throw new Error(`README not found in this repository snapshot: ${file}. Select an existing Markdown file.`);
+  if (kind === 'directory') throw new Error(`README path is a directory, not a file: ${file}.`);
+  if (kind !== 'file') throw new Error('README must be a regular file inside the repository (symlinks are not followed).');
   const markdown = await workspace.readText(file);
   if (new TextEncoder().encode(markdown).length > MAX_TEXT_BYTES) throw new Error('README exceeds 2 MB limit.');
   const root = unified().use(remarkParse).parse(markdown) as unknown as Ast;
