@@ -4,7 +4,7 @@
 
 An offline README checker. Find missing Markdown/HTML local references, undeclared package scripts and missing Python/requirements paths—with line numbers and repository evidence. No model, API key or code upload. It never executes README commands.
 
-[Try the interactive examples](https://rockenzo.github.io/readme-reality/) · [Download v0.3.0](https://github.com/RockENZO/readme-reality/releases/tag/v0.3.0) · [中文说明](docs/README.zh-CN.md)
+[Try the interactive examples](https://rockenzo.github.io/readme-reality/) · [Download v0.3.1](https://github.com/RockENZO/readme-reality/releases/tag/v0.3.1) · [中文说明](docs/README.zh-CN.md)
 
 ![Real browser walkthrough: missing references, repository evidence and corrected snapshots](docs/demo.gif)
 
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: RockENZO/readme-reality@v0.3.0
+      - uses: RockENZO/readme-reality@0fb58a9deba149e870f95014a6968706f9ad6406 # v0.3.1
         with:
           root: .
           readme: |
