@@ -28,6 +28,8 @@ jobs:
       - name: Confirm bundled Action matches reviewed source
         run: git diff --exit-code -- action/index.cjs
       - run: npm audit --omit=dev --audit-level=high
+      - name: Audit build and test tooling too
+        run: npm audit --audit-level=high
       - name: Package installation smoke test
         shell: bash
         run: bash test/package-smoke.sh
