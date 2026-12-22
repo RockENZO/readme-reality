@@ -4,7 +4,7 @@
 
 An offline README checker. Find missing Markdown/HTML local references, undeclared package scripts and missing Python/requirements paths—with line numbers and repository evidence. No model, API key or code upload. It never executes README commands.
 
-[Try the interactive examples](https://rockenzo.github.io/readme-reality/) · [Download v0.3.1](https://github.com/RockENZO/readme-reality/releases/tag/v0.3.1) · [中文说明](docs/README.zh-CN.md)
+[Try the interactive examples](https://rockenzo.github.io/readme-reality/) · [Download v0.3.2](https://github.com/RockENZO/readme-reality/releases/tag/v0.3.2) · [中文说明](docs/README.zh-CN.md)
 
 ![Real browser walkthrough: missing references, repository evidence and corrected snapshots](docs/demo.gif)
 
@@ -14,7 +14,7 @@ The browser walkthrough uses labelled fictional snapshots and the same determini
 
 Requires **Node.js 22.12+**. No project dependencies are installed by the checker.
 
-Download `readme-reality-0.3.0.tgz` from the release, extract it, and run the bundled entry point against your checkout:
+Download `readme-reality-0.3.2.tgz` from the release, verify its SHA-256 against `SHA256SUMS`, extract it, and run the bundled entry point against your checkout:
 
 ```bash
 # From the extracted release's package directory:
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: RockENZO/readme-reality@0fb58a9deba149e870f95014a6968706f9ad6406 # v0.3.1
+      - uses: RockENZO/readme-reality@bbff306efaf3b1adf3180fac2666794182bf9c65 # v0.3.2
         with:
           root: .
           readme: |
@@ -70,7 +70,7 @@ jobs:
             docs/start.md
 ```
 
-For stronger version pinning, replace the release tag with its reviewed full commit SHA. The Action uses Node 24, runs the same engine, creates workflow annotations and a Job Summary, and outputs `errors`, `skipped`, `status`, `documents` and `input-errors`. Use one path per line in `readme`; blank lines are ignored and surrounding whitespace is trimmed. Select only documents actually present in your repository. It does not post comments, commit changes, install target-project dependencies or open PRs. Subdirectory roots must stay inside the checked-out workspace.
+The example pins the reviewed source commit for v0.3.2. The Action uses Node 24, runs the same engine, creates workflow annotations and a Job Summary, and outputs `errors`, `skipped`, `status`, `documents` and `input-errors`. Use one path per line in `readme`; blank lines are ignored and surrounding whitespace is trimmed. Select only documents actually present in your repository. It does not post comments, commit changes, install target-project dependencies or open PRs. Subdirectory roots must stay inside the checked-out workspace.
 
 ## What is checked?
 
