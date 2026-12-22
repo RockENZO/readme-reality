@@ -46,3 +46,10 @@ test('nested blockquote HTML supports existing relative images',async()=>{const 
 test('list and quote container prefixes do not become HTML tag text',async()=>{const r=await scan('- > <img\n  > src="missing.png">');assert.equal(r.summary.errors,1);assert.equal(r.findings[0]!.line,2);});
 test('CRLF container HTML keeps original source lines',async()=>{const r=await scan('🧰\r\n> <img\r\n> src="missing.png">');assert.equal(r.summary.errors,1);assert.equal(r.findings[0]!.line,3);});
 test('Liquid tag expressions are unverified dynamic HTML URLs',async()=>{for(const value of ['{% link assets/a.png %}','{&#37; link assets/a.png %}']){const r=await scan(`<img src="${value}">`);assert.equal(r.summary.errors,0);assert.equal(r.summary.skipped,1);assert.match(r.findings[0]!.message,/Dynamic/);}});
+test('stray low surrogates after a surrogate pair in HTML do not abort in-memory analysis', async()=>{
+  // The web demo passes the editor's string straight to analyze(). parse5 <8.1.1 threw
+  // "Invalid code point" on this input (GHSA-wp8c-jm64-5g84); file input is decoded as strict UTF-8 first.
+  const report=await scan('<img alt="\uD800\uDC00\uDC00\uDC00" src="a.png">',{'a.png':''});
+  assert.equal(report.summary.errors,0);
+  assert.equal(report.summary.passed,1);
+});
