@@ -46,3 +46,10 @@ test('nested blockquote HTML supports existing relative images',async()=>{const 
 test('list and quote container prefixes do not become HTML tag text',async()=>{const r=await scan('- > <img\n  > src="missing.png">');assert.equal(r.summary.errors,1);assert.equal(r.findings[0]!.line,2);});
 test('CRLF container HTML keeps original source lines',async()=>{const r=await scan('🧰\r\n> <img\r\n> src="missing.png">');assert.equal(r.summary.errors,1);assert.equal(r.findings[0]!.line,3);});
 test('Liquid tag expressions are unverified dynamic HTML URLs',async()=>{for(const value of ['{% link assets/a.png %}','{&#37; link assets/a.png %}']){const r=await scan(`<img src="${value}">`);assert.equal(r.summary.errors,0);assert.equal(r.summary.skipped,1);assert.match(r.findings[0]!.message,/Dynamic/);}});
+
+test('consecutive low surrogates in raw HTML do not abort analysis (GHSA-wp8c-jm64-5g84)',async()=>{
+  // Only library callers can supply these: the CLI and Action reject files that are not valid UTF-8.
+  const report=await scan('# A\n\n<p>\uDC00\uDC00 <img src="missing.png"></p>');
+  assert.equal(report.summary.errors,1);
+  assert.deepEqual(report.findings.filter(f=>f.outcome==='error').map(f=>[f.line,f.subject]),[[3,'missing.png']]);
+});
