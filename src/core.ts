@@ -34,6 +34,15 @@ export function resolvePath(base: string, input: string): string | null {
   }
   return parts.join('/') || '.';
 }
+// Pages GitHub serves at /owner/repo/<name>.
+const GITHUB_PAGES = new Set(['actions', 'blob', 'branches', 'commit', 'commits', 'compare', 'contributors', 'discussions', 'forks', 'graphs', 'issues', 'labels', 'milestones', 'network', 'packages', 'projects', 'pull', 'pulls', 'pulse', 'raw', 'releases', 'security', 'stargazers', 'tags', 'tree', 'watchers', 'wiki', 'workflows']);
+/** Whether a link such as `../../issues` leads to one of the repository's own GitHub pages.
+ * GitHub renders a file at /owner/repo/blob/<ref>/<path>, so those pages are exactly two
+ * levels above the repository root. The two placeholders stand for blob/<ref>. */
+function isGitHubPage(base: string, target: string): boolean {
+  const path = resolvePath(base === '.' ? '_/_' : `_/_/${base}`, target);
+  return path !== null && GITHUB_PAGES.has(path.split('/')[0]!);
+}
 function parent(path: string): string { return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.'; }
 function words(line: string): string[] | null {
   const result: string[] = []; let token = ''; let quote = ''; let started = false;
@@ -93,6 +102,7 @@ export async function analyze(workspace: Workspace, readme = 'README.md'): Promi
     let target: string;
     try { target = decodeURIComponent(url.split(/[?#]/)[0]!); } catch { add('RR001', 'error', line, url, 'Invalid URL encoding.'); return; }
     const path = resolvePath(parent(file!), target);
+    if (isGitHubPage(parent(file!), target)) { add('RR001', 'skip', line, url, 'Repository page on GitHub, such as issues or actions; not a local file and not fetched.'); return; }
     if (path && await workspace.inspect(path) === 'directory') add('RR001', 'pass', line, url, 'Directory exists; anchors and rendering are not checked.', path);
     else await checkFile('RR001', parent(file!), target, line, url);
   }
