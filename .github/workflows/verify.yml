@@ -58,12 +58,28 @@ jobs:
           name: browser-failure
           path: test-results/
           retention-days: 3
-  site:
+  # Build and deploy are separate jobs so that "Re-run failed jobs" after a failed deploy reuses
+  # this run's single github-pages artifact. As one job, a re-run uploaded a second artifact and
+  # deploy-pages refused it ("Multiple artifacts named github-pages").
+  site-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [test, browser]
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  site:
+    needs: site-build
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
@@ -73,16 +89,5 @@ jobs:
       group: pages
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build:web
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
       - uses: actions/deploy-pages@v4
         id: deployment
