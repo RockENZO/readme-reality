@@ -136,3 +136,16 @@ test('keywords in script paths, script names and quoted arguments retain normal 
  const r=await scan(shell('npm run if\npython "while.py"\npip install -r then.txt'),{'package.json':'{"scripts":{"if":"node index.js"}}','while.py':'','then.txt':''});
  assert.equal(r.summary.errors,0);assert.equal(r.summary.passed,3);
 });
+test('links to the repository\'s own GitHub pages are unverified, not missing files',async()=>{
+ const pages=['../../issues','../../issues/new?labels=bug','../../releases/latest','../../actions/workflows/ci.yml/badge.svg','../../wiki#start','../../blob/main/src/a.ts','./../../pulls'];
+ for(const url of pages){const r=await scan(`[x](${url})`);assert.equal(r.summary.errors,0,url);assert.equal(r.findings[0]?.outcome,'skip',url);assert.match(r.findings[0]!.message,/not fetched/);}
+ const html=await scan('<a href="../../actions"><img src="../../actions/workflows/ci.yml/badge.svg"></a>');assert.equal(html.summary.errors,0);assert.equal(html.summary.skipped,2);
+ const nested=await analyze(memoryWorkspace({'docs/start.md':'[ok](../../../issues)\n\n[too shallow](../../issues)'}),'docs/start.md');assert.deepEqual(nested.findings.map(f=>f.outcome),['skip','error']);
+});
+test('other paths above the root are still refused without being inspected',async()=>{
+ for(const url of ['../issues','../../../issues','../../secret.md','../../other-repo/issues','../blob','../blob/main/x.md','../other/issues','../../..','../..','../../Issues','../../issues\\..\\x','%2e%2e/%2e%2e/etc/passwd']){
+  const inspected:string[]=[];const w=memoryWorkspace({'README.md':`[x](<${url}>)`});const inspect=w.inspect;w.inspect=async p=>{inspected.push(p);return inspect(p);};
+  const r=await analyze(w);assert.equal(r.summary.errors,1,url);assert.deepEqual(inspected,['README.md'],url);
+ }
+});
+test('a real directory with a GitHub page name is still checked',async()=>{const r=await scan('[a](docs/../issues) [b](actions/missing.md)',{'issues/a.md':'','actions/b.md':''});assert.deepEqual(r.findings.map(f=>f.outcome),['pass','error']);});
